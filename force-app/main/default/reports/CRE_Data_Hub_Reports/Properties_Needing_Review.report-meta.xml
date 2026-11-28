@@ -3,7 +3,6 @@
     <columns><field>CUST_NAME</field></columns>
     <columns><field>Property__c.APN__c</field></columns>
     <columns><field>Property__c.City__c</field></columns>
-    <columns><field>Property__c.Review_Reason__c</field></columns>
     <columns><field>Property__c.Owner__c</field></columns>
     <description>Properties flagged Needs Review.</description>
     <filter>
@@ -15,7 +14,8 @@
             <value>1</value>
         </criteriaItems>
     </filter>
-    <format>Tabular</format>
+    <format>Summary</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Property__c.Review_Reason__c</field><sortOrder>Asc</sortOrder></groupingsDown>
     <name>Properties Needing Review</name>
     <reportType>CustomEntity$Property__c</reportType>
     <scope>organization</scope>

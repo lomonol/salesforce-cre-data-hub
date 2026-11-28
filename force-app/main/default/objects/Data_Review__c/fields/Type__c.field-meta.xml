@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Type__c</fullName><label>Type</label><type>Picklist</type><valueSet><restricted>true</restricted><valueSetDefinition><sorted>false</sorted><value><fullName>Owner_Match</fullName><default>false</default><label>Owner_Match</label></value><value><fullName>Person_Link</fullName><default>false</default><label>Person_Link</label></value></valueSetDefinition></valueSet></CustomField>

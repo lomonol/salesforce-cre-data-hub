@@ -50,6 +50,8 @@
     <rightSection>
         <columnSize>Medium</columnSize>
         <components>
+            <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+            <chartSummary><column>RowCount</column></chartSummary>
             <componentType>Metric</componentType>
             <displayUnits>Auto</displayUnits>
             <drillEnabled>false</drillEnabled>
@@ -63,22 +65,7 @@
             <report>CRE_Data_Hub_Reports/Properties_Needing_Review</report>
             <title>Properties Needing Review</title>
         </components>
-        <components>
-            <componentType>Table</componentType>
-            <dashboardTableColumn><column>CUST_NAME</column><sortBy>RowLabelAscending</sortBy></dashboardTableColumn>
-            <dashboardTableColumn><column>Property__c.City__c</column></dashboardTableColumn>
-            <dashboardTableColumn><column>Property__c.Review_Reason__c</column></dashboardTableColumn>
-            <displayUnits>Auto</displayUnits>
-            <indicatorBreakpoint1>0</indicatorBreakpoint1>
-            <indicatorBreakpoint2>0</indicatorBreakpoint2>
-            <indicatorHighColor>#C23934</indicatorHighColor>
-            <indicatorLowColor>#54C254</indicatorLowColor>
-            <indicatorMiddleColor>#FFB75D</indicatorMiddleColor>
-            <drillEnabled>false</drillEnabled>
-            <drillToDetailEnabled>false</drillToDetailEnabled>
-            <report>CRE_Data_Hub_Reports/Properties_Needing_Review</report>
-            <title>Review Queue</title>
-        </components>
+        <components><autoselectColumnsFromReport>false</autoselectColumnsFromReport><chartSummary><axisBinding>y</axisBinding><column>RowCount</column></chartSummary><componentType>Bar</componentType><displayUnits>Auto</displayUnits><drillEnabled>false</drillEnabled><drillToDetailEnabled>false</drillToDetailEnabled><enableHover>true</enableHover><expandOthers>true</expandOthers><groupingColumn>Property__c.Review_Reason__c</groupingColumn><legendPosition>Bottom</legendPosition><report>CRE_Data_Hub_Reports/Properties_Needing_Review</report><chartAxisRange>Auto</chartAxisRange><sortBy>RowLabelAscending</sortBy><showPercentage>false</showPercentage><showValues>true</showValues><title>Review Queue by Reason</title></components>
         <components>
             <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
             <chartSummary><axisBinding>y</axisBinding><column>RowCount</column></chartSummary>

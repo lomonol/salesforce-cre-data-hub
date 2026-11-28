@@ -1,0 +1,1086 @@
+{
+  "name": "sfcre-ai-content",
+  "nodes": [
+    {
+      "id": "32140d94-9ae2-402c-ab7e-327095cba520",
+      "name": "Hourly",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        224
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "44187ebe-8283-4463-82d2-d00b09b81011",
+      "name": "Get settings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        224
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TABLE_ID_sfcre_settings"
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "319eebec-40bb-4a0f-9658-e106366ce1c7",
+      "name": "Signed listings",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        224
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "search",
+        "operation": "query",
+        "query": "SELECT Id, Name, Property__c, Property__r.Street__c, Property__r.City__c, Property__r.Property_Type__c, Property__r.Building_SF__c FROM Opportunity WHERE StageName='Listing Signed' AND Marketing_Done__c=false AND Property__c != null"
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "9da30c74-e061-4cde-9685-b8e90f8d9812",
+      "name": "Listing facts",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-opp",
+              "name": "opportunity_id",
+              "value": "={{ $json.Id }}",
+              "type": "string"
+            },
+            {
+              "id": "f-prop",
+              "name": "property_id",
+              "value": "={{ $json.Property__c }}",
+              "type": "string"
+            },
+            {
+              "id": "f-street",
+              "name": "street",
+              "value": "={{ $json.Property__r.Street__c }}",
+              "type": "string"
+            },
+            {
+              "id": "f-city",
+              "name": "city",
+              "value": "={{ $json.Property__r.City__c }}",
+              "type": "string"
+            },
+            {
+              "id": "f-type",
+              "name": "property_type",
+              "value": "={{ $json.Property__r.Property_Type__c }}",
+              "type": "string"
+            },
+            {
+              "id": "f-sf",
+              "name": "building_sf",
+              "value": "={{ $json.Property__r.Building_SF__c }}",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7b42102d-d9d9-4ed6-9843-f19b8776e6c2",
+      "name": "Write copy",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1120,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Street: {{ $json.street }}\nCity: {{ $json.city }}\nProperty type: {{ $json.property_type }}\nBuilding square feet: {{ $json.building_sf }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You write marketing copy for a commercial real estate listing. Use only the facts given by the user: street, city, property type and building square feet. Do not invent prices, tenants, dates, amenities or contact details. Return flyer_text (a short flyer), email_subject and email_body."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1008ca50-6a48-4d87-8e2e-63b39ed7e11a",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_ME",
+          "name": "NVIDIA Build account"
+        }
+      }
+    },
+    {
+      "id": "e6f1ba67-d63c-4238-a47d-79b27c8c4317",
+      "name": "Copy Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1264,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\"flyer_text\":\"Short flyer text\",\"email_subject\":\"Email subject line\",\"email_body\":\"Email body text\"}"
+      }
+    },
+    {
+      "id": "34a47f2f-0d62-4c67-a27b-fef52c7e13af",
+      "name": "Create campaign",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1472,
+        112
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $(\"Get settings\").first().json.sf_instance_url }}/services/data/v68.0/sobjects/Campaign",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "salesforceOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ Name: \"Listing: \" + $(\"Listing facts\").first().json.street, Type: \"Email\", IsActive: true, Description: $(\"Write copy\").first().json.output.flyer_text, Source_Opportunity__c: $(\"Listing facts\").first().json.opportunity_id }) }}"
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "1f5ca206-bad8-4c72-8b72-3ea79ddbdd3f",
+      "name": "Find audience",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "search",
+        "operation": "query",
+        "query": "=SELECT Id FROM Contact WHERE HasOptedOutOfEmail = false AND AccountId IN (SELECT Owner__c FROM Property__c WHERE City__c = '{{ String($(\"Listing facts\").first().json.city).replace(/'/g, \"\") }}' OR Property_Type__c = '{{ String($(\"Listing facts\").first().json.property_type).replace(/'/g, \"\") }}') LIMIT 25"
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e212ec43-c38f-45e4-8858-d04995e53992",
+      "name": "Has audience?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1920,
+        112
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "aud-1",
+              "leftValue": "={{ $json.Id }}",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "511a043d-6858-4327-bdc9-a5cb359bce7d",
+      "name": "Add member",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        2144,
+        32
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "contact",
+        "operation": "addToCampaign",
+        "contactId": "={{ $json.Id }}",
+        "campaignId": "={{ $(\"Create campaign\").first().json.id }}",
+        "options": {
+          "status": "Planned"
+        }
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "4fef2f25-e838-4207-88a8-f52aa6f24d83",
+      "name": "Blast draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2368,
+        112
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $(\"Write copy\").first().json.output.email_subject }}",
+        "emailType": "text",
+        "message": "={{ $(\"Write copy\").first().json.output.email_body }}",
+        "options": {
+          "sendTo": "={{ $(\"Get settings\").first().json.draft_to }}"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "b19602ba-49a3-475e-b2e5-4f5128637a19",
+      "name": "Mark done",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        2592,
+        224
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "opportunity",
+        "operation": "update",
+        "opportunityId": "={{ $(\"Listing facts\").first().json.opportunity_id }}",
+        "updateFields": {
+          "customFieldsUi": {
+            "customFieldsValues": [
+              {
+                "fieldId": "Marketing_Done__c",
+                "value": "true"
+              }
+            ]
+          }
+        }
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "e3df5421-07e2-4185-b415-3cd9288154c4",
+      "name": "Loop Over Listings",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        224
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "id": "d6ea452b-073d-4714-98f8-b906d909df50",
+      "name": "Monday",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        560
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b4242a4d-246d-457d-baee-757fbbd9c7ad",
+      "name": "Get settings Monday",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        560
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TABLE_ID_sfcre_settings"
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "3bf0a8a4-ca67-4191-9d53-f297261f7a6f",
+      "name": "Pipeline",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        560
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "search",
+        "operation": "query",
+        "query": "SELECT StageName, COUNT(Id) n, SUM(Amount) total FROM Opportunity WHERE IsClosed = false GROUP BY StageName"
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "2394e515-97e2-4776-8e96-dca1d7ac3aef",
+      "name": "Activity",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        560
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "search",
+        "operation": "query",
+        "query": "SELECT OwnerId, COUNT(Id) n FROM Task WHERE CreatedDate = LAST_N_DAYS:7 GROUP BY OwnerId"
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e6b38f31-ccd8-48f7-87ed-941b1aba9ddc",
+      "name": "Reviews",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        560
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "search",
+        "operation": "query",
+        "query": "SELECT Batch_Id__c, Source__c, Rows_After_Dedupe__c, Needs_Review_Count__c FROM Integration_Log__c WHERE Started_At__c = LAST_N_DAYS:7"
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "c75d9a8d-7f24-481a-a064-4b57401533ee",
+      "name": "Quality",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        560
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "search",
+        "operation": "query",
+        "query": "SELECT COUNT(Id) n, AVG(Quality_Score__c) avg_score FROM Property__c WHERE Quality_Score__c != null"
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4b0bee7c-b549-42f8-86dc-51d1e3979e20",
+      "name": "Limits",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        560
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $(\"Get settings Monday\").first().json.sf_instance_url }}/services/data/v68.0/limits",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "salesforceOAuth2Api"
+      },
+      "executeOnce": true,
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "2620cafa-4066-4ebd-82d1-83a87a4c952d",
+      "name": "Build facts",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1568,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "w-pipe",
+              "name": "pipeline",
+              "value": "={{ $(\"Pipeline\").all().filter(i => i.json.StageName).map(i => ({ stage: i.json.StageName, n: Number(i.json.n), total: Number(i.json.total || 0) })) }}",
+              "type": "array"
+            },
+            {
+              "id": "w-act",
+              "name": "activity",
+              "value": "={{ $(\"Activity\").all().filter(i => i.json.OwnerId).map(i => ({ owner: i.json.OwnerId, n: Number(i.json.n) })) }}",
+              "type": "array"
+            },
+            {
+              "id": "w-rev",
+              "name": "review",
+              "value": "={{ $(\"Reviews\").all().filter(i => i.json.Batch_Id__c).map(i => ({ batch: i.json.Batch_Id__c, source: i.json.Source__c, rows: Number(i.json.Rows_After_Dedupe__c || 0), needs_review: Number(i.json.Needs_Review_Count__c || 0) })) }}",
+              "type": "array"
+            },
+            {
+              "id": "w-qual",
+              "name": "quality",
+              "value": "={{ $(\"Quality\").all().filter(i => i.json.n !== undefined).map(i => ({ n: Number(i.json.n), avg_score: Number(i.json.avg_score || 0) })) }}",
+              "type": "array"
+            },
+            {
+              "id": "w-api",
+              "name": "api_remaining_pct",
+              "value": "={{ Math.round(100 * $json.DailyApiRequests.Remaining / $json.DailyApiRequests.Max) }}",
+              "type": "number"
+            },
+            {
+              "id": "w-sto",
+              "name": "storage_remaining_mb",
+              "value": "={{ $json.DataStorageMB.Remaining }}",
+              "type": "number"
+            },
+            {
+              "id": "w-apiw",
+              "name": "api_warn_pct",
+              "value": "={{ $(\"Get settings Monday\").first().json.api_warn_pct }}",
+              "type": "number"
+            },
+            {
+              "id": "w-stow",
+              "name": "storage_warn_mb",
+              "value": "={{ $(\"Get settings Monday\").first().json.storage_warn_mb }}",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f84f514e-22b3-481f-9731-be1546162ab3",
+      "name": "Summarize",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1792,
+        560
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Weekly numbers (JSON):\n{{ JSON.stringify($json) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You write a short weekly operations summary for a commercial real estate team. Use only the numbers in the JSON the user gives you. Do not invent, estimate or round figures that are not given. If a list is empty, say there was no data for it."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f97231f4-c2cb-4d43-a09a-8a351171f11b",
+      "name": "OpenAI Chat Model Summary",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1872,
+        784
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_ME",
+          "name": "NVIDIA Build account"
+        }
+      }
+    },
+    {
+      "id": "dee80e65-8c06-484e-bf36-c7f8d90ad18b",
+      "name": "Summary draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2144,
+        560
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "draft",
+        "operation": "create",
+        "subject": "=Weekly CRE summary {{ $now.toFormat(\"yyyy-MM-dd\") }}",
+        "emailType": "html",
+        "message": "=<pre>{{ $json.text }}</pre><h3>Facts</h3><table border=1 cellpadding=4><tr><th>Metric</th><th>Value</th></tr><tr><td>API requests remaining %</td><td>{{ $(\"Build facts\").first().json.api_remaining_pct }}</td></tr><tr><td>Storage remaining MB</td><td>{{ $(\"Build facts\").first().json.storage_remaining_mb }}</td></tr>{{ $(\"Build facts\").first().json.pipeline.map(r => \"<tr><td>Pipeline \" + r.stage + \"</td><td>\" + r.n + \" opps, \" + r.total + \"</td></tr>\").join(\"\") }}{{ $(\"Build facts\").first().json.activity.map(r => \"<tr><td>Tasks created by \" + r.owner + \"</td><td>\" + r.n + \"</td></tr>\").join(\"\") }}{{ $(\"Build facts\").first().json.review.map(r => \"<tr><td>Ingest \" + r.source + \" \" + r.batch + \"</td><td>\" + r.rows + \" rows, \" + r.needs_review + \" need review</td></tr>\").join(\"\") }}{{ $(\"Build facts\").first().json.quality.map(r => \"<tr><td>Property quality</td><td>\" + r.n + \" scored, avg \" + r.avg_score + \"</td></tr>\").join(\"\") }}</table>",
+        "options": {
+          "sendTo": "={{ $(\"Get settings Monday\").first().json.draft_to }}"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "c3865fbb-3b43-48b1-9a9a-d52e6f521dfb",
+      "name": "Low limits?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2368,
+        560
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "lim-api",
+              "leftValue": "={{ $(\"Build facts\").first().json.api_remaining_pct }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              },
+              "rightValue": "={{ $(\"Build facts\").first().json.api_warn_pct }}"
+            },
+            {
+              "id": "lim-sto",
+              "leftValue": "={{ $(\"Build facts\").first().json.storage_remaining_mb }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              },
+              "rightValue": "={{ $(\"Build facts\").first().json.storage_warn_mb }}"
+            }
+          ],
+          "combinator": "or"
+        }
+      }
+    },
+    {
+      "id": "5a3d8070-5cb4-480c-b2c1-9685119696ef",
+      "name": "Warn",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        2592,
+        560
+      ],
+      "parameters": {
+        "authentication": "botToken",
+        "resource": "message",
+        "operation": "send",
+        "guildId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Get settings Monday\").first().json.discord_guild_id }}"
+        },
+        "sendTo": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Get settings Monday\").first().json.discord_channel_id }}"
+        },
+        "content": "=Salesforce limits are low: API requests remaining {{ $(\"Build facts\").first().json.api_remaining_pct }}% (warn below {{ $(\"Build facts\").first().json.api_warn_pct }}%), storage remaining {{ $(\"Build facts\").first().json.storage_remaining_mb }} MB (warn below {{ $(\"Build facts\").first().json.storage_warn_mb }} MB)."
+      },
+      "credentials": {
+        "discordBotApi": {
+          "id": "REPLACE_ME",
+          "name": "Discord Bot account"
+        }
+      }
+    },
+    {
+      "id": "769377b3-a4f0-4326-be35-bb54ff4f0cef",
+      "name": "Add Planned status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1900,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $(\"Get settings\").first().json.sf_instance_url }}/services/data/v68.0/sobjects/CampaignMemberStatus",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "salesforceOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ CampaignId: $(\"Create campaign\").first().json.id, Label: \"Planned\", SortOrder: 3 }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Hourly": {
+      "main": [
+        [
+          {
+            "node": "Get settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get settings": {
+      "main": [
+        [
+          {
+            "node": "Signed listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed listings": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listing facts": {
+      "main": [
+        [
+          {
+            "node": "Write copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write copy": {
+      "main": [
+        [
+          {
+            "node": "Create campaign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write copy",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write copy",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find audience": {
+      "main": [
+        [
+          {
+            "node": "Has audience?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has audience?": {
+      "main": [
+        [
+          {
+            "node": "Add member",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Blast draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add member": {
+      "main": [
+        [
+          {
+            "node": "Blast draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Blast draft": {
+      "main": [
+        [
+          {
+            "node": "Mark done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark done": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Listings": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Listing facts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monday": {
+      "main": [
+        [
+          {
+            "node": "Get settings Monday",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get settings Monday": {
+      "main": [
+        [
+          {
+            "node": "Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Activity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Activity": {
+      "main": [
+        [
+          {
+            "node": "Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reviews": {
+      "main": [
+        [
+          {
+            "node": "Quality",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quality": {
+      "main": [
+        [
+          {
+            "node": "Limits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limits": {
+      "main": [
+        [
+          {
+            "node": "Build facts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build facts": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize": {
+      "main": [
+        [
+          {
+            "node": "Summary draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model Summary": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarize",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary draft": {
+      "main": [
+        [
+          {
+            "node": "Low limits?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Low limits?": {
+      "main": [
+        [
+          {
+            "node": "Warn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create campaign": {
+      "main": [
+        [
+          {
+            "node": "Add Planned status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Planned status": {
+      "main": [
+        [
+          {
+            "node": "Find audience",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "WORKFLOW_ID_sfcre-error-handler"
+  },
+  "active": false
+}

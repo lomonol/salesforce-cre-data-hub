@@ -1,0 +1,399 @@
+{
+  "name": "sfcre-call-notes",
+  "nodes": [
+    {
+      "id": "49310ae1-29e7-4c2b-a8dc-f5551cc28b60",
+      "name": "Call form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        256
+      ],
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "Call notes",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "APN",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Contact name",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Transcript",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode"
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "REPLACE_ME",
+          "name": "SFCRE Form Login"
+        }
+      }
+    },
+    {
+      "id": "d82bec55-0a37-4d84-b807-3f2f6aeb6881",
+      "name": "Find property",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        256
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "search",
+        "operation": "query",
+        "query": "=SELECT Id, Owner__c FROM Property__c WHERE APN__c = '{{ String($(\"Call form\").item.json.APN).replace(/\\\\/g,'\\\\\\\\').replace(/'/g,\"\\\\'\") }}' LIMIT 1"
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "bee1a1a7-b51b-4cbc-8eeb-60ab4646badb",
+      "name": "Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        256
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.Id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a654ff64-d972-4f8a-a994-32394b3e4c34",
+      "name": "Extract",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Contact: {{ $(\"Call form\").item.json[\"Contact name\"] }}\nToday: {{ $now.toFormat(\"yyyy-MM-dd\") }}\nTranscript:\n{{ $(\"Call form\").item.json.Transcript }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You read a commercial real estate call transcript. Return summary (one or two sentences), outcome (exactly one of Interested, Not_Interested, Call_Back, No_Answer), next_step (short action, blank if none was said) and next_step_date (yyyy-MM-dd, blank if no date was said)."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eb3ad2e1-be09-4ffb-a724-dee6cbab88dc",
+      "name": "NVIDIA model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        224
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_ME",
+          "name": "NVIDIA Build account"
+        }
+      }
+    },
+    {
+      "id": "82e596a0-7362-4e3f-b69b-0b57f1b0e922",
+      "name": "Call parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        224
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"summary\": \"Owner is open to selling next year.\", \"outcome\": \"Call_Back\", \"next_step\": \"Call owner again\", \"next_step_date\": \"2026-12-04\" }"
+      }
+    },
+    {
+      "id": "6d966915-01d8-4dfe-9721-ef9e90ed8e58",
+      "name": "Log call",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        112
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "task",
+        "operation": "create",
+        "status": "Completed",
+        "additionalFields": {
+          "whatId": "={{ $(\"Find property\").item.json.Owner__c }}",
+          "subject": "=Call with {{ $(\"Call form\").item.json[\"Contact name\"] }}",
+          "description": "={{ $json.output.summary }}\nOutcome: {{ $json.output.outcome }}"
+        }
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "f399b405-bc8d-4c37-a68c-0efa5a787dc8",
+      "name": "Has next step?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1248,
+        112
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Extract\").item.json.output.next_step }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "60a1a469-3606-42f4-8a60-49b08c44e2b5",
+      "name": "Follow up",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        32
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "task",
+        "operation": "create",
+        "status": "Not Started",
+        "additionalFields": {
+          "whatId": "={{ $(\"Find property\").item.json.Owner__c }}",
+          "subject": "={{ $(\"Extract\").item.json.output.next_step }}",
+          "activityDate": "={{ $(\"Extract\").item.json.output.next_step_date || $now.plus({ days: 7 }).toFormat(\"yyyy-MM-dd\") }}"
+        }
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "f0a10724-785d-401a-86e1-c7e9ca875016",
+      "name": "Done",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Call saved",
+        "completionMessage": "=Saved a completed call Task: {{ $(\"Extract\").item.json.output.summary }} (outcome: {{ $(\"Extract\").item.json.output.outcome }}).\n{{ $(\"Extract\").item.json.output.next_step ? \"Follow-up Task: \" + $(\"Extract\").item.json.output.next_step + \" due \" + ($(\"Extract\").item.json.output.next_step_date || $now.plus({ days: 7 }).toFormat(\"yyyy-MM-dd\")) : \"No follow-up Task.\" }}"
+      }
+    },
+    {
+      "id": "51c29294-2e9f-4e87-bc5d-73356abc554d",
+      "name": "No property",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        736,
+        400
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Not saved",
+        "completionMessage": "No property with that APN"
+      }
+    }
+  ],
+  "connections": {
+    "Call form": {
+      "main": [
+        [
+          {
+            "node": "Find property",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find property": {
+      "main": [
+        [
+          {
+            "node": "Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found?": {
+      "main": [
+        [
+          {
+            "node": "Extract",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No property",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract": {
+      "main": [
+        [
+          {
+            "node": "Log call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NVIDIA model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Extract",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log call": {
+      "main": [
+        [
+          {
+            "node": "Has next step?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has next step?": {
+      "main": [
+        [
+          {
+            "node": "Follow up",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow up": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "WORKFLOW_ID_sfcre-error-handler"
+  },
+  "active": false
+}

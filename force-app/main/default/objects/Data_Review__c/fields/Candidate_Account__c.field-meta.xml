@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Candidate_Account__c</fullName><label>Candidate Account</label><type>Lookup</type><referenceTo>Account</referenceTo><relationshipName>Candidate_Reviews</relationshipName><relationshipLabel>Candidate Reviews</relationshipLabel><deleteConstraint>SetNull</deleteConstraint></CustomField>

@@ -14,6 +14,7 @@
     <tabs>Lease__c</tabs>
     <tabs>Comp__c</tabs>
     <tabs>Integration_Log__c</tabs>
+    <tabs>Data_Review__c</tabs>
     <tabs>standard-Account</tabs>
     <tabs>standard-Opportunity</tabs>
     <tabs>standard-report</tabs>

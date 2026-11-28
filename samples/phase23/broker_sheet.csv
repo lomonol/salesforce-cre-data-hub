@@ -1,0 +1,16 @@
+apn,street,city,state,zip,property_type,building_sf,year_built,owner_name,owner_mail_street,owner_mail_city,owner_mail_state,owner_mail_zip,owner_phone,tenant_name,lease_end,test_label
+TEST-P23-011,111 Test Quarry Way,Davis,CA,95616,Industrial,6750,1981,Test Marble Partners LP,600 Test Mailbox Row,Davis,CA,95616,(916) 555-0360,,,P23
+TEST-P23-012,112 Test Quarry Way,Davis,CA,95616,Office,7000,1982,Jonas Streetly,600 Test Mailbox Row,Davis,CA,95616,(916) 555-0361,,,P23
+TEST-P23-013,113 Test Quarry Way,Davis,CA,95616,Retail,7250,1983,Test Onyx Holdings LLC,700 Test Mailbox Row,Davis,CA,95616,(916) 555-0207,,,P23
+TEST-P23-014,114 Test Quarry Way,Davis,CA,95616,Industrial,7500,1984,Test Opal Investments Inc,700 Test Mailbox Row,Davis,CA,95616,(916) 555-0207,,,P23
+TEST-P23-015,115 Test Quarry Way,Davis,CA,95616,Office,7750,1985,Test Pumice Properties LLC,800 Test Mailbox Row,Davis,CA,95616,(916) 555-0208,,,P23
+TEST-P23-016,116 Test Quarry Way,Davis,CA,95616,Retail,8000,1986,Test Quartz Realty Inc,800 Test Mailbox Row,Davis,CA,95616,(916) 555-0208,,,P23
+TEST-P23-017,117 Test Quarry Way,Davis,CA,95616,Industrial,8250,1987,Test Shale Ventures LLC,900 Test Mailbox Row,Davis,CA,95616,(916) 555-0209,,,P23
+TEST-P23-018,118 Test Quarry Way,Davis,CA,95616,Office,8500,1988,Test Slate Partners LP,900 Test Mailbox Row,Davis,CA,95616,(916) 555-0209,,,P23
+TEST-P23-019,119 Test Quarry Way,Davis,CA,95616,Retail,8750,1989,Test Topaz Holdings LLC,1000 Test Mailbox Row,Davis,CA,95616,(916) 555-0210,,,P23
+TEST-P23-020,120 Test Quarry Way,Davis,CA,95616,Industrial,9000,1990,Test Tuff Properties LLC,1000 Test Mailbox Row,Davis,CA,95616,(916) 555-0210,,,P23
+TEST-P23-021,121 Test Quarry Way,Davis,CA,95616,Office,9250,1991,Test Plain Amber LLC,1 Test Solo Ct,Davis,CA,95616,(916) 555-0400,TEST P23 Tenant 13,2028-10-31,P23
+TEST-P23-022,122 Test Quarry Way,Davis,CA,95616,Retail,9500,1992,Test Plain Beryl LLC,2 Test Solo Ct,Davis,CA,95616,(916) 555-0401,,,P23
+TEST-P23-023,123 Test Quarry Way,Davis,CA,95616,Industrial,9750,1993,Test Plain Coral LLC,3 Test Solo Ct,Davis,CA,95616,(916) 555-0402,,,P23
+TEST-P23-024,124 Test Quarry Way,Davis,CA,95616,Office,10000,1994,Test Plain Jade LLC,4 Test Solo Ct,Davis,CA,95616,(916) 555-0403,,,P23
+TEST-P23-025,125 Test Quarry Way,Davis,CA,95616,Castle,10250,1995,Test Bad Picklist LLC,9 Test Solo Ct,Davis,CA,95616,(916) 555-0409,,,P23

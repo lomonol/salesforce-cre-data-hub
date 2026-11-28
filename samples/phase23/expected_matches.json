@@ -1,0 +1,156 @@
+{
+ "pairs": [
+  {
+   "pair": 1,
+   "kind": "person_company_phone",
+   "confidence": 0.95,
+   "owner_a": "Test Basalt Holdings LLC",
+   "owner_b": "Dana Pairwell",
+   "apn_a": "TEST-P23-001",
+   "apn_b": "TEST-P23-002",
+   "source": "listings"
+  },
+  {
+   "pair": 2,
+   "kind": "person_company_phone",
+   "confidence": 0.95,
+   "owner_a": "Test Cobalt Properties LLC",
+   "owner_b": "Miguel Pairwell",
+   "apn_a": "TEST-P23-003",
+   "apn_b": "TEST-P23-004",
+   "source": "listings"
+  },
+  {
+   "pair": 3,
+   "kind": "person_company_phone",
+   "confidence": 0.95,
+   "owner_a": "Test Flint Ventures LLC",
+   "owner_b": "Anita Pairwell",
+   "apn_a": "TEST-P23-005",
+   "apn_b": "TEST-P23-006",
+   "source": "listings"
+  },
+  {
+   "pair": 4,
+   "kind": "person_company_address",
+   "confidence": 0.6,
+   "owner_a": "Test Garnet Holdings LLC",
+   "owner_b": "Colin Streetly",
+   "apn_a": "TEST-P23-007",
+   "apn_b": "TEST-P23-008",
+   "source": "listings"
+  },
+  {
+   "pair": 5,
+   "kind": "person_company_address",
+   "confidence": 0.6,
+   "owner_a": "Test Jasper Realty Inc",
+   "owner_b": "Mei Streetly",
+   "apn_a": "TEST-P23-009",
+   "apn_b": "TEST-P23-010",
+   "source": "listings"
+  },
+  {
+   "pair": 6,
+   "kind": "person_company_address",
+   "confidence": 0.6,
+   "owner_a": "Test Marble Partners LP",
+   "owner_b": "Jonas Streetly",
+   "apn_a": "TEST-P23-011",
+   "apn_b": "TEST-P23-012",
+   "source": "broker_sheet"
+  },
+  {
+   "pair": 7,
+   "kind": "company_company_phone",
+   "confidence": 0.8,
+   "owner_a": "Test Onyx Holdings LLC",
+   "owner_b": "Test Opal Investments Inc",
+   "apn_a": "TEST-P23-013",
+   "apn_b": "TEST-P23-014",
+   "source": "broker_sheet"
+  },
+  {
+   "pair": 8,
+   "kind": "company_company_phone",
+   "confidence": 0.8,
+   "owner_a": "Test Pumice Properties LLC",
+   "owner_b": "Test Quartz Realty Inc",
+   "apn_a": "TEST-P23-015",
+   "apn_b": "TEST-P23-016",
+   "source": "broker_sheet"
+  },
+  {
+   "pair": 9,
+   "kind": "company_company_phone",
+   "confidence": 0.8,
+   "owner_a": "Test Shale Ventures LLC",
+   "owner_b": "Test Slate Partners LP",
+   "apn_a": "TEST-P23-017",
+   "apn_b": "TEST-P23-018",
+   "source": "broker_sheet"
+  },
+  {
+   "pair": 10,
+   "kind": "company_company_phone",
+   "confidence": 0.8,
+   "owner_a": "Test Topaz Holdings LLC",
+   "owner_b": "Test Tuff Properties LLC",
+   "apn_a": "TEST-P23-019",
+   "apn_b": "TEST-P23-020",
+   "source": "broker_sheet"
+  }
+ ],
+ "name_variants": [
+  {
+   "apn": "TEST-373-379-243",
+   "stored_name": "Oakmont Capitol Realty Inc",
+   "listing_name": "Oakmont Capitol Realty, Inc."
+  },
+  {
+   "apn": "TEST-864-636-227",
+   "stored_name": "Gold River Land Trust",
+   "listing_name": "Gold River  Land Trust"
+  },
+  {
+   "apn": "TEST-732-886-094",
+   "stored_name": "Gold Lakeside Investments Inc",
+   "listing_name": "Gold Lakeside Investments, Inc."
+  },
+  {
+   "apn": "TEST-541-884-040",
+   "stored_name": "Rosa Demoro",
+   "listing_name": "ROSA DEMORO"
+  },
+  {
+   "apn": "TEST-471-527-032",
+   "stored_name": "Robert Dummond",
+   "listing_name": "ROBERT DUMMOND"
+  },
+  {
+   "apn": "TEST-273-897-155",
+   "stored_name": "Sofia Demoro",
+   "listing_name": "SOFIA DEMORO"
+  },
+  {
+   "apn": "TEST-566-350-104",
+   "stored_name": "Delta Lakeside Land Trust",
+   "listing_name": "Delta Lakeside  Land Trust"
+  },
+  {
+   "apn": "TEST-706-148-065",
+   "stored_name": "Westfield Oakmont Investments Inc",
+   "listing_name": "Westfield Oakmont Investments, Inc."
+  },
+  {
+   "apn": "TEST-208-157-260",
+   "stored_name": "Brightline Sierra Properties LLC",
+   "listing_name": "Brightline Sierra Properties, L.L.C."
+  },
+  {
+   "apn": "TEST-229-833-238",
+   "stored_name": "Westfield Granite Properties LLC",
+   "listing_name": "Westfield Granite Properties, L.L.C."
+  }
+ ]
+}

@@ -1,0 +1,440 @@
+{
+  "name": "sfcre-prospecting",
+  "nodes": [
+    {
+      "id": "76cdaabe-9195-427e-a0fe-34c548e989c5",
+      "name": "Weekdays 7am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "730168b0-3d96-423d-b056-5b18e9806341",
+      "name": "Get settings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TABLE_ID_sfcre_settings"
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "feb9011e-9c04-4ff5-9230-f28bd948e862",
+      "name": "Get candidates",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "search",
+        "operation": "query",
+        "query": "SELECT Id, Name, Year_Built__c, Quality_Score__c, LastActivityDate, Owner__r.Name, Owner__r.Is_Entity__c, Owner__r.Owner_Key__c, (SELECT Prospect_Priority__c FROM Leases__r) FROM Property__c WHERE Owner__c != null AND Owner__r.Owner_Key__c != 'UNKNOWN-OWNER'"
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "e504cd58-4711-434c-bc4c-6b0fe02ac042",
+      "name": "Score",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sc-1",
+              "name": "property_name",
+              "value": "={{ $json.Name }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-2",
+              "name": "owner_name",
+              "value": "={{ $json.Owner__r ? $json.Owner__r.Name : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-3",
+              "name": "lease_level",
+              "value": "={{ (($json.Leases__r && $json.Leases__r.records) || []).some(l => l.Prospect_Priority__c === 'Hot') ? 'Hot' : ((($json.Leases__r && $json.Leases__r.records) || []).some(l => l.Prospect_Priority__c === 'Warm') ? 'Warm' : 'None') }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-4",
+              "name": "score",
+              "value": "={{ ($json.Leases__r && $json.Leases__r.records && $json.Leases__r.records.some(l => l.Prospect_Priority__c === 'Hot') ? 40 : ($json.Leases__r && $json.Leases__r.records && $json.Leases__r.records.some(l => l.Prospect_Priority__c === 'Warm') ? 20 : 0)) + (($json.Year_Built__c >= 1 && $json.Year_Built__c <= 1989) ? 15 : 0) + (($json.Owner__r && $json.Owner__r.Is_Entity__c) ? 15 : 0) + ((!$json.LastActivityDate || $json.LastActivityDate < $now.minus({ days: 90 }).toFormat('yyyy-MM-dd')) ? 20 : 0) + (($json.Quality_Score__c >= 75) ? 10 : 0) }}",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c42cc7b6-518e-4c85-a43a-95c2cddf2b2f",
+      "name": "Sort by score",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        896,
+        112
+      ],
+      "parameters": {
+        "type": "simple",
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "score",
+              "order": "descending"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "942ce42b-7aa7-4f4a-8132-dcb6de8d6430",
+      "name": "Top N",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        112
+      ],
+      "parameters": {
+        "maxItems": "={{ Number($('Get settings').first().json.prospect_top_n) || 5 }}",
+        "keep": "firstItems"
+      }
+    },
+    {
+      "id": "51324aa5-f821-434a-9cbd-f4cdc701274e",
+      "name": "Explain and draft",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1344,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Property: {{ $json.property_name }}\nOwner: {{ $json.owner_name }}\nOwner is a company: {{ $json.Owner__r && $json.Owner__r.Is_Entity__c ? 'yes' : 'no' }}\nHighest lease priority: {{ $json.lease_level }}\nYear built: {{ $json.Year_Built__c || 'unknown' }}\nLast activity date: {{ $json.LastActivityDate || 'none on record' }}\nData quality score: {{ $json.Quality_Score__c }}\nProspect score (0-100): {{ $json.score }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You help a commercial real estate broker. Use only the facts given in the user message. Do not invent prices, terms or promises. Return reasons (why this property ranks high, based on the facts), subject (short email subject) and body (short, polite outreach email to the property owner). Sign the body as \"Your broker\"."
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "84077fc1-8d8d-4b50-b63b-ff7ea1194536",
+      "name": "NVIDIA Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1360,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_ME",
+          "name": "NVIDIA Build account"
+        }
+      }
+    },
+    {
+      "id": "e39979a6-3fb1-4a5b-ba51-b895bde2987e",
+      "name": "Draft parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1488,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"reasons\": \"Two or three short sentences on why this property ranks high.\", \"subject\": \"Short email subject\", \"body\": \"Short email body signed Your broker\" }"
+      }
+    },
+    {
+      "id": "32df550e-bc0e-4424-aa57-f35507e1a339",
+      "name": "Save score",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "customObject",
+        "operation": "update",
+        "customObject": "Property__c",
+        "recordId": "={{ $('Top N').item.json.Id }}",
+        "customFieldsUi": {
+          "customFieldsValues": [
+            {
+              "fieldId": "Prospect_Score__c",
+              "value": "={{ $('Top N').item.json.score }}"
+            },
+            {
+              "fieldId": "Score_Reason__c",
+              "value": "={{ $json.output && $json.output.reasons ? $json.output.reasons : 'AI unavailable' }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "6dd00b6b-859a-43d8-899e-4f2bfce1f9d4",
+      "name": "Has draft?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1920,
+        112
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Explain and draft').item.json.output ? $('Explain and draft').item.json.output.subject : '' }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "40700413-d5a4-45f8-b0cf-e2729f4c0480",
+      "name": "Draft email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2144,
+        112
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "draft",
+        "operation": "create",
+        "subject": "=[DRAFT for {{ $('Top N').item.json.owner_name }}] {{ $('Explain and draft').item.json.output.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Explain and draft').item.json.output.body }}",
+        "options": {
+          "sendTo": "={{ $('Get settings').first().json.draft_to }}"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekdays 7am": {
+      "main": [
+        [
+          {
+            "node": "Get settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get settings": {
+      "main": [
+        [
+          {
+            "node": "Get candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get candidates": {
+      "main": [
+        [
+          {
+            "node": "Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score": {
+      "main": [
+        [
+          {
+            "node": "Sort by score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort by score": {
+      "main": [
+        [
+          {
+            "node": "Top N",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Top N": {
+      "main": [
+        [
+          {
+            "node": "Explain and draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explain and draft": {
+      "main": [
+        [
+          {
+            "node": "Save score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NVIDIA Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Explain and draft",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Explain and draft",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save score": {
+      "main": [
+        [
+          {
+            "node": "Has draft?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has draft?": {
+      "main": [
+        [
+          {
+            "node": "Draft email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "WORKFLOW_ID_sfcre-error-handler"
+  },
+  "active": false
+}

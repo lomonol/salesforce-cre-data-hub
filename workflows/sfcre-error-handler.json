@@ -27,7 +27,7 @@
         "dataTableId": {
           "__rl": true,
           "mode": "id",
-          "value": "YOUR_DATA_TABLE_ID"
+          "value": "TABLE_ID_sfcre_settings"
         },
         "returnAll": false,
         "limit": 1
@@ -65,6 +65,47 @@
           "name": "Discord Bot account"
         }
       }
+    },
+    {
+      "id": "623f5bf1-b490-4cf2-b540-acd003b6d7c3",
+      "name": "Log failure",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "customObject",
+        "operation": "upsert",
+        "customObject": "Integration_Log__c",
+        "externalId": "Batch_Id__c",
+        "externalIdValue": "=error-{{ $('On error').first().json.execution?.id ?? $now.toMillis() }}",
+        "customFieldsUi": {
+          "customFieldsValues": [
+            {
+              "fieldId": "Workflow__c",
+              "value": "={{ String($('On error').first().json.workflow?.name || 'unknown').slice(0, 80) }}"
+            },
+            {
+              "fieldId": "Status__c",
+              "value": "Failed"
+            },
+            {
+              "fieldId": "Error_Sample__c",
+              "value": "={{ String($('On error').first().json.execution?.error?.message || $('On error').first().json.trigger?.error?.message || 'unknown error').slice(0, 2000) }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -84,6 +125,17 @@
         [
           {
             "node": "Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert": {
+      "main": [
+        [
+          {
+            "node": "Log failure",
             "type": "main",
             "index": 0
           }

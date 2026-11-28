@@ -1,0 +1,664 @@
+{
+  "name": "sfcre-enrich",
+  "nodes": [
+    {
+      "id": "8cb0918d-7e4e-460e-8c79-6688dd94408a",
+      "name": "Enrich now",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sfcre-enrich",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "SFCRE Webhook Token"
+        }
+      }
+    },
+    {
+      "id": "e39d071b-2009-4736-90df-bd6b9e9b5e3c",
+      "name": "Find targets",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        540,
+        320
+      ],
+      "parameters": {
+        "resource": "search",
+        "operation": "query",
+        "authentication": "oAuth2",
+        "query": "={{ $json.body && $json.body.apn ? \"SELECT Id, Name, APN__c, Street__c, City__c, State__c, Zip__c, Property_Type__c, Building_SF__c, Year_Built__c, Source__c, Test_Label__c, Owner__c, Owner__r.Name, Owner__r.Owner_Key__c, Owner__r.Phone, Owner__r.BillingStreet, Owner__r.BillingCity, Owner__r.BillingState, Owner__r.BillingPostalCode FROM Property__c WHERE APN__c = '\" + String($json.body.apn).replace(/\\\\/g,'\\\\\\\\').replace(/'/g,\"\\\\'\") + \"'\" : \"SELECT Id, Name, APN__c, Street__c, City__c, State__c, Zip__c, Property_Type__c, Building_SF__c, Year_Built__c, Source__c, Test_Label__c, Owner__c, Owner__r.Name, Owner__r.Owner_Key__c, Owner__r.Phone, Owner__r.BillingStreet, Owner__r.BillingCity, Owner__r.BillingState, Owner__r.BillingPostalCode FROM Property__c WHERE Owner__r.Phone = null AND Owner__r.Owner_Key__c != 'UNKNOWN-OWNER' AND Enrich_Status__c != 'Not_Found' LIMIT 20\" }}"
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "8fc6d5b8-72b7-4fc6-a60f-536e94ff11e5",
+      "name": "Nightly",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        440
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 1,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d6603eb4-dc18-4e10-b4d9-c7ab36ef998f",
+      "name": "Provider A",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        840,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TABLE_ID_sfcre_enrich_a"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "owner_key",
+              "condition": "eq",
+              "keyValue": "={{ $('Find targets').item.json.Owner__r?.Owner_Key__c || '' }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "6f71e780-9d15-453e-98aa-af07d3e46d53",
+      "name": "Found A?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1140,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "found-a-phone",
+              "leftValue": "={{ $json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "found-a-email",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      }
+    },
+    {
+      "id": "607718a2-45e9-490b-a32c-48cff27b8df8",
+      "name": "Pick result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1740,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p-apn",
+              "name": "apn",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.APN__c }}"
+            },
+            {
+              "id": "p-street",
+              "name": "street",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Street__c || '' }}"
+            },
+            {
+              "id": "p-city",
+              "name": "city",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.City__c || '' }}"
+            },
+            {
+              "id": "p-state",
+              "name": "state",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.State__c || '' }}"
+            },
+            {
+              "id": "p-zip",
+              "name": "zip",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Zip__c || '' }}"
+            },
+            {
+              "id": "p-ptype",
+              "name": "property_type",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Property_Type__c || '' }}"
+            },
+            {
+              "id": "p-sf",
+              "name": "building_sf",
+              "type": "number",
+              "value": "={{ $('Find targets').item.json.Building_SF__c || 0 }}"
+            },
+            {
+              "id": "p-yb",
+              "name": "year_built",
+              "type": "number",
+              "value": "={{ $('Find targets').item.json.Year_Built__c || 0 }}"
+            },
+            {
+              "id": "p-oname",
+              "name": "owner_name",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Owner__r?.Name || '' }}"
+            },
+            {
+              "id": "p-oms",
+              "name": "owner_mail_street",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Owner__r?.BillingStreet || '' }}"
+            },
+            {
+              "id": "p-omc",
+              "name": "owner_mail_city",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Owner__r?.BillingCity || '' }}"
+            },
+            {
+              "id": "p-omst",
+              "name": "owner_mail_state",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Owner__r?.BillingState || '' }}"
+            },
+            {
+              "id": "p-omz",
+              "name": "owner_mail_zip",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Owner__r?.BillingPostalCode || '' }}"
+            },
+            {
+              "id": "p-phone",
+              "name": "owner_phone",
+              "type": "string",
+              "value": "={{ $json.phone || '' }}"
+            },
+            {
+              "id": "p-source",
+              "name": "source",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Source__c || '' }}"
+            },
+            {
+              "id": "p-batch",
+              "name": "batch_id",
+              "type": "string",
+              "value": "=enrich-{{ $execution.id }}"
+            },
+            {
+              "id": "p-tl",
+              "name": "test_label",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Test_Label__c || '' }}"
+            },
+            {
+              "id": "p-tenant",
+              "name": "tenant_name",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "p-lease",
+              "name": "lease_end",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "p-pid",
+              "name": "property_id",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Id }}"
+            },
+            {
+              "id": "p-acct",
+              "name": "account_id",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Owner__c || '' }}"
+            },
+            {
+              "id": "p-okey",
+              "name": "owner_key",
+              "type": "string",
+              "value": "={{ $('Find targets').item.json.Owner__r?.Owner_Key__c || '' }}"
+            },
+            {
+              "id": "p-cname",
+              "name": "contact_name",
+              "type": "string",
+              "value": "={{ $json.contact_name || '' }}"
+            },
+            {
+              "id": "p-email",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.email || '' }}"
+            },
+            {
+              "id": "p-found",
+              "name": "found",
+              "type": "boolean",
+              "value": "={{ !!($json.phone || $json.email) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ef9e5f9a-2e13-433c-9dcc-cc01c3557c15",
+      "name": "Provider B",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        440
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TABLE_ID_sfcre_enrich_b"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "owner_key",
+              "condition": "eq",
+              "keyValue": "={{ $('Find targets').item.json.Owner__r?.Owner_Key__c || '' }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "bd3e33cc-adb6-45c0-b1f2-a90f7065f79a",
+      "name": "Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2040,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "found-flag",
+              "leftValue": "={{ $json.found }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a6d769cb-db1c-4272-bb01-3b69c5ac55cc",
+      "name": "Save contact",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        2340,
+        440
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert",
+        "authentication": "oAuth2",
+        "externalId": "Contact_Key__c",
+        "externalIdValue": "={{ $('Pick result').first().json.owner_key + '|' + String($('Pick result').first().json.contact_name).toUpperCase() }}",
+        "lastname": "={{ $('Pick result').first().json.contact_name }}",
+        "additionalFields": {
+          "email": "={{ $('Pick result').first().json.email }}",
+          "acconuntId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $('Pick result').first().json.account_id }}"
+          }
+        }
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8dcfd73b-06a6-4431-9003-0b5edf176335",
+      "name": "Mark property",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        440
+      ],
+      "parameters": {
+        "resource": "customObject",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "customObject": "Property__c",
+        "recordId": "={{ $('Pick result').first().json.property_id }}",
+        "customFieldsUi": {
+          "customFieldsValues": [
+            {
+              "fieldId": "Enrich_Status__c",
+              "value": "={{ !$('Pick result').first().json.found ? 'Not_Found' : ($('Call upsert').first().json.accounts_ok > 0 ? 'Enriched' : 'Requested') }}"
+            },
+            {
+              "fieldId": "Last_Enriched__c",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Salesforce Dev (sfcre)"
+        }
+      }
+    },
+    {
+      "id": "861b4748-1543-4d4a-832f-2477a210a899",
+      "name": "Call upsert",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1760,
+        200
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "WORKFLOW_ID_sfcre-upsert"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "apn": "={{ $json.apn }}",
+            "street": "={{ $json.street }}",
+            "city": "={{ $json.city }}",
+            "state": "={{ $json.state }}",
+            "zip": "={{ $json.zip }}",
+            "property_type": "={{ $json.property_type }}",
+            "building_sf": "={{ $json.building_sf }}",
+            "year_built": "={{ $json.year_built }}",
+            "owner_name": "={{ $json.owner_name }}",
+            "owner_mail_street": "={{ $json.owner_mail_street }}",
+            "owner_mail_city": "={{ $json.owner_mail_city }}",
+            "owner_mail_state": "={{ $json.owner_mail_state }}",
+            "owner_mail_zip": "={{ $json.owner_mail_zip }}",
+            "owner_phone": "={{ $json.owner_phone }}",
+            "tenant_name": "={{ $json.tenant_name }}",
+            "lease_end": "={{ $json.lease_end }}",
+            "source": "={{ $json.source }}",
+            "batch_id": "={{ $json.batch_id }}",
+            "test_label": "={{ $json.test_label }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "d3c0f3fa-76b2-4aa7-9ed6-cdd185756634",
+      "name": "Each property",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        700,
+        160
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Enrich now": {
+      "main": [
+        [
+          {
+            "node": "Find targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nightly": {
+      "main": [
+        [
+          {
+            "node": "Find targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Provider A": {
+      "main": [
+        [
+          {
+            "node": "Found A?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found A?": {
+      "main": [
+        [
+          {
+            "node": "Pick result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Provider B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick result": {
+      "main": [
+        [
+          {
+            "node": "Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Provider B": {
+      "main": [
+        [
+          {
+            "node": "Pick result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found?": {
+      "main": [
+        [
+          {
+            "node": "Call upsert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark property",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save contact": {
+      "main": [
+        [
+          {
+            "node": "Mark property",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find targets": {
+      "main": [
+        [
+          {
+            "node": "Each property",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each property": {
+      "main": [
+        null,
+        [
+          {
+            "node": "Provider A",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call upsert": {
+      "main": [
+        [
+          {
+            "node": "Save contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark property": {
+      "main": [
+        [
+          {
+            "node": "Each property",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "WORKFLOW_ID_sfcre-error-handler"
+  },
+  "active": false
+}

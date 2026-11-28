@@ -41,7 +41,7 @@
         "dataTableId": {
           "__rl": true,
           "mode": "id",
-          "value": "YOUR_DATA_TABLE_ID"
+          "value": "TABLE_ID_sfcre_settings"
         },
         "returnAll": false,
         "limit": 1
@@ -192,6 +192,18 @@
               "type": "string"
             },
             {
+              "id": "f-tenant",
+              "name": "tenant_name",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "f-lease",
+              "name": "lease_end",
+              "value": "",
+              "type": "string"
+            },
+            {
               "id": "f-source",
               "name": "source",
               "value": "county",
@@ -259,7 +271,9 @@
             "owner_phone": "={{ $json.owner_phone }}",
             "source": "={{ $json.source }}",
             "batch_id": "={{ $json.batch_id }}",
-            "test_label": "={{ $json.test_label }}"
+            "test_label": "={{ $json.test_label }}",
+            "tenant_name": "={{ $json.tenant_name }}",
+            "lease_end": "={{ $json.lease_end }}"
           },
           "matchingColumns": [],
           "schema": [],
@@ -269,6 +283,469 @@
         "mode": "once",
         "options": {
           "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "466b1ad8-da61-4fdf-b865-f29f12f80664",
+      "name": "Listings in",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        500
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sfcre-listings",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "SFCRE Webhook Token"
+        }
+      }
+    },
+    {
+      "id": "c4b39e77-e734-49ad-9ce5-d7347038c054",
+      "name": "Split listings",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        500
+      ],
+      "parameters": {
+        "fieldToSplitOut": "body.rows",
+        "include": "noOtherFields",
+        "options": {}
+      }
+    },
+    {
+      "id": "04c8a7ba-47d5-4843-8542-76aa3508c6b4",
+      "name": "Map listings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        440,
+        500
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-apn",
+              "name": "apn",
+              "value": "={{ $json.apn }}",
+              "type": "string"
+            },
+            {
+              "id": "f-street",
+              "name": "street",
+              "value": "={{ $json.street }}",
+              "type": "string"
+            },
+            {
+              "id": "f-city",
+              "name": "city",
+              "value": "={{ $json.city }}",
+              "type": "string"
+            },
+            {
+              "id": "f-state",
+              "name": "state",
+              "value": "={{ $json.state }}",
+              "type": "string"
+            },
+            {
+              "id": "f-zip",
+              "name": "zip",
+              "value": "={{ $json.zip }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ptype",
+              "name": "property_type",
+              "value": "={{ $json.property_type }}",
+              "type": "string"
+            },
+            {
+              "id": "f-bsf",
+              "name": "building_sf",
+              "value": "={{ Number($json.building_sf) || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "f-yb",
+              "name": "year_built",
+              "value": "={{ Number($json.year_built) || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "f-oname",
+              "name": "owner_name",
+              "value": "={{ $json.owner_name }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ostreet",
+              "name": "owner_mail_street",
+              "value": "={{ $json.owner_mail_street }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ocity",
+              "name": "owner_mail_city",
+              "value": "={{ $json.owner_mail_city }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ostate",
+              "name": "owner_mail_state",
+              "value": "={{ $json.owner_mail_state }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ozip",
+              "name": "owner_mail_zip",
+              "value": "={{ $json.owner_mail_zip }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ophone",
+              "name": "owner_phone",
+              "value": "={{ $json.owner_phone }}",
+              "type": "string"
+            },
+            {
+              "id": "f-tenant",
+              "name": "tenant_name",
+              "value": "={{ $json.tenant_name || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f-lease",
+              "name": "lease_end",
+              "value": "={{ $json.lease_end || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f-source",
+              "name": "source",
+              "value": "listings",
+              "type": "string"
+            },
+            {
+              "id": "f-tlabel",
+              "name": "test_label",
+              "value": "={{ $json.test_label || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f-batch",
+              "name": "batch_id",
+              "value": "={{ 'listings-' + $execution.id + ($json.test_label ? '-' + $json.test_label : '') }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a9e1726a-6d1c-4bfd-8dfb-0a3a4790f4b2",
+      "name": "Broker sheet",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        700
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 15,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "authentication": "triggerOAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Listings"
+        },
+        "event": "anyUpdate",
+        "includeInOutput": "new",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "id": "86bc9d41-ff35-415e-9cbf-63a4e7474e62",
+      "name": "Map broker",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        440,
+        700
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-apn",
+              "name": "apn",
+              "value": "={{ $json.apn }}",
+              "type": "string"
+            },
+            {
+              "id": "f-street",
+              "name": "street",
+              "value": "={{ $json.street }}",
+              "type": "string"
+            },
+            {
+              "id": "f-city",
+              "name": "city",
+              "value": "={{ $json.city }}",
+              "type": "string"
+            },
+            {
+              "id": "f-state",
+              "name": "state",
+              "value": "={{ $json.state }}",
+              "type": "string"
+            },
+            {
+              "id": "f-zip",
+              "name": "zip",
+              "value": "={{ $json.zip }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ptype",
+              "name": "property_type",
+              "value": "={{ $json.property_type }}",
+              "type": "string"
+            },
+            {
+              "id": "f-bsf",
+              "name": "building_sf",
+              "value": "={{ Number($json.building_sf) || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "f-yb",
+              "name": "year_built",
+              "value": "={{ Number($json.year_built) || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "f-oname",
+              "name": "owner_name",
+              "value": "={{ $json.owner_name }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ostreet",
+              "name": "owner_mail_street",
+              "value": "={{ $json.owner_mail_street }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ocity",
+              "name": "owner_mail_city",
+              "value": "={{ $json.owner_mail_city }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ostate",
+              "name": "owner_mail_state",
+              "value": "={{ $json.owner_mail_state }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ozip",
+              "name": "owner_mail_zip",
+              "value": "={{ $json.owner_mail_zip }}",
+              "type": "string"
+            },
+            {
+              "id": "f-ophone",
+              "name": "owner_phone",
+              "value": "={{ $json.owner_phone }}",
+              "type": "string"
+            },
+            {
+              "id": "f-tenant",
+              "name": "tenant_name",
+              "value": "={{ $json.tenant_name || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f-lease",
+              "name": "lease_end",
+              "value": "={{ /^\\d{5}$/.test(String($json.lease_end || '')) ? new Date((Number($json.lease_end) - 25569) * 86400000).toISOString().slice(0, 10) : String($json.lease_end || '') }}",
+              "type": "string"
+            },
+            {
+              "id": "f-source",
+              "name": "source",
+              "value": "broker_sheet",
+              "type": "string"
+            },
+            {
+              "id": "f-tlabel",
+              "name": "test_label",
+              "value": "={{ $json.test_label || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f-batch",
+              "name": "batch_id",
+              "value": "={{ 'broker_sheet-' + $execution.id + ($json.test_label ? '-' + $json.test_label : '') }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "10faf916-3ebd-48f7-a760-3e8d66ba903d",
+      "name": "Replay failed",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        900
+      ],
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "Replay failed rows",
+        "formDescription": "Re-sends every dead letter row not yet replayed.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Action",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Replay all failed rows"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "REPLACE_ME",
+          "name": "SFCRE Form Login"
+        }
+      }
+    },
+    {
+      "id": "76432648-0969-42eb-9e53-2191168f5786",
+      "name": "Get dead letters",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        900
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TABLE_ID_sfcre_dead_letter"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "replayed",
+              "condition": "eq",
+              "keyValue": "false"
+            }
+          ]
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "35cd1f13-c4c5-453f-aec1-5aaf90d514f1",
+      "name": "Unpack",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        440,
+        900
+      ],
+      "parameters": {
+        "mode": "raw",
+        "includeOtherFields": false,
+        "jsonOutput": "={{ Object.assign({}, JSON.parse($json.row_json), { batch_id: 'replay-' + $execution.id, dead_letter_id: $json.id }) }}"
+      }
+    },
+    {
+      "id": "1aae22a4-07ed-4edd-945b-f33904584b4a",
+      "name": "Mark replayed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        1000
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TABLE_ID_sfcre_dead_letter"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.dead_letter_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "replayed": true
+          },
+          "matchingColumns": [],
+          "schema": []
         }
       }
     }
@@ -334,6 +811,99 @@
         [
           {
             "node": "Call upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listings in": {
+      "main": [
+        [
+          {
+            "node": "Split listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split listings": {
+      "main": [
+        [
+          {
+            "node": "Map listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map listings": {
+      "main": [
+        [
+          {
+            "node": "Call upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Broker sheet": {
+      "main": [
+        [
+          {
+            "node": "Map broker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map broker": {
+      "main": [
+        [
+          {
+            "node": "Call upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replay failed": {
+      "main": [
+        [
+          {
+            "node": "Get dead letters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get dead letters": {
+      "main": [
+        [
+          {
+            "node": "Unpack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unpack": {
+      "main": [
+        [
+          {
+            "node": "Call upsert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mark replayed",
             "type": "main",
             "index": 0
           }

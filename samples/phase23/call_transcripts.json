@@ -1,0 +1,112 @@
+[
+ {
+  "id": "T01",
+  "apn": "TEST-624-891-053",
+  "contact_name": "TEST P23 Contact 01",
+  "transcript": "Owner said they want to sell next spring and asked me to send the rent roll. I said I would send it and call again on December 4, 2026.",
+  "expected": {
+   "outcome": "Interested",
+   "next_step_date": "2026-12-04",
+   "next_step_contains": "send the rent roll"
+  }
+ },
+ {
+  "id": "T02",
+  "apn": "TEST-190-655-008",
+  "contact_name": "TEST P23 Contact 02",
+  "transcript": "Owner said no, they plan to keep the building for the family and asked us not to follow up on a sale. We ended the call there.",
+  "expected": {
+   "outcome": "Not_Interested",
+   "next_step_date": "",
+   "next_step_contains": ""
+  }
+ },
+ {
+  "id": "T03",
+  "apn": "TEST-280-918-249",
+  "contact_name": "TEST P23 Contact 03",
+  "transcript": "They were walking into a meeting and asked me to call back on December 8, 2026 in the morning.",
+  "expected": {
+   "outcome": "Call_Back",
+   "next_step_date": "2026-12-08",
+   "next_step_contains": "call back"
+  }
+ },
+ {
+  "id": "T04",
+  "apn": "TEST-552-302-022",
+  "contact_name": "TEST P23 Contact 04",
+  "transcript": "Rang twice, nobody picked up and the voicemail box was full.",
+  "expected": {
+   "outcome": "No_Answer",
+   "next_step_date": "",
+   "next_step_contains": ""
+  }
+ },
+ {
+  "id": "T05",
+  "apn": "TEST-135-769-287",
+  "contact_name": "TEST P23 Contact 05",
+  "transcript": "Owner is open to a lease listing. We agreed on a building tour on December 11, 2026 at ten.",
+  "expected": {
+   "outcome": "Interested",
+   "next_step_date": "2026-12-11",
+   "next_step_contains": "tour"
+  }
+ },
+ {
+  "id": "T06",
+  "apn": "TEST-173-690-043",
+  "contact_name": "TEST P23 Contact 06",
+  "transcript": "Owner said the partners meet after the holidays. Call again on January 5, 2027.",
+  "expected": {
+   "outcome": "Call_Back",
+   "next_step_date": "2027-01-05",
+   "next_step_contains": "call"
+  }
+ },
+ {
+  "id": "T07",
+  "apn": "TEST-359-666-130",
+  "contact_name": "TEST P23 Contact 07",
+  "transcript": "Owner liked the idea of a valuation and asked me to email comparable sales. No date was agreed.",
+  "expected": {
+   "outcome": "Interested",
+   "next_step_date": "",
+   "next_step_contains": "email comparable sales"
+  }
+ },
+ {
+  "id": "T08",
+  "apn": "TEST-802-488-160",
+  "contact_name": "TEST P23 Contact 08",
+  "transcript": "The property was refinanced last month and the owner is not selling or leasing. They were clear about it.",
+  "expected": {
+   "outcome": "Not_Interested",
+   "next_step_date": "",
+   "next_step_contains": ""
+  }
+ },
+ {
+  "id": "T09",
+  "apn": "TEST-641-166-051",
+  "contact_name": "TEST P23 Contact 09",
+  "transcript": "Owner wants to speak with the accountant first and asked for a call on December 15, 2026.",
+  "expected": {
+   "outcome": "Call_Back",
+   "next_step_date": "2026-12-15",
+   "next_step_contains": "speak with the accountant"
+  }
+ },
+ {
+  "id": "T10",
+  "apn": "TEST-702-672-117",
+  "contact_name": "TEST P23 Contact 10",
+  "transcript": "No answer. I left a short voicemail and will try again on December 2, 2026.",
+  "expected": {
+   "outcome": "No_Answer",
+   "next_step_date": "2026-12-02",
+   "next_step_contains": "try again"
+  }
+ }
+]

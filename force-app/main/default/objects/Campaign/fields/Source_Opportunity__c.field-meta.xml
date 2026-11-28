@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Source_Opportunity__c</fullName><label>Source Opportunity</label><type>Lookup</type><referenceTo>Opportunity</referenceTo><relationshipName>Campaigns_From</relationshipName><relationshipLabel>Campaigns From</relationshipLabel><deleteConstraint>SetNull</deleteConstraint></CustomField>
