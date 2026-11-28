@@ -215,7 +215,7 @@ Access is controlled by the permission sets `CRE Broker`, `CRE Data Team` and `C
 | 2583 and 2584 | One tenant row appended to the sheet, after the date fix | 1 of 1 lease saved with the right end date; no new property or review |
 | 2581 and 2582 | Replay of the rejected row, stored twice because of the replay defect below | 2 rows in, 1 after de-duplication, rejected again as expected; both old rows marked replayed; 1 new dead-letter row; no error alert |
 | 2585 | The same 40 listings again | 40 of 40 owners and properties saved; review records 13 before and 13 after; no owner changed; no new accounts, properties, leases or contacts |
-| 2587 | An owner match approved, then its 2 rows sent again under the old names through the listings webhook | 2 of 2 properties stayed with the surviving owner; no new account or review; the review was resolved inside its due date |
+| 2587 | An owner match approved, then its 2 rows sent again under the old names through the listings webhook | The moved property stayed with the surviving owner (1 of 1) and the survivor's own property was unchanged; no new account or review; the review was resolved inside its due date |
 
 **Enrichment** (nightly run 2563): 20 properties, 11 marked `Enriched` with a phone number saved, 9 marked `Not_Found`. A separate call from Salesforce through the External Service also saved a phone number (1 of 1).
 
